@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="font-family:system-ui,Arial,Helvetica,sans-serif;">
+<head>
+<meta charset="UTF-8">
+<title>لعبة إكس-أو</title>
+<style>
+  body{margin:0;padding:0;display:flex;flex-direction:column;min-height:100vh;background:#f0f4f8;}
+  header,footer{background:#2c3e50;color:#fff;padding:1rem;text-align:center;}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;}
+  .board{display:grid;grid-template-columns:repeat(3,80px);grid-template-rows:repeat(3,80px);gap:5px;}
+  .cell{background:#ecf0f1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;user-select:none;}
+  .cell:active{background:#bdc3c7;}
+  .info{font-size:1.2rem;margin-top:0.5rem;}
+  button{padding:0.5rem 1rem;font-size:1rem;border:none;border-radius:5px;background:#27ae60;color:#fff;cursor:pointer;}
+  button:hover{background:#219150;}
+  @media (max-width:600px){
+    .board{grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,60px);}
+    .cell{font-size:1.5rem;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>لعبة إكس-أو</h1>
+</header>
+<main>
+  <section class="hero">
+    <p class="info" id="status">ابدأ اللعبة بالضغط على أي خلية</p>
+  </section>
+  <section class="game">
+    <div class="board" id="board">
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
+    </div>
+  </section>
+  <section class="controls">
+    <button id="restartBtn">إعادة اللعب</button>
+  </section>
+</main>
+<footer>
+  <p>© 2027 لعبة إكس-أو عربية</p>
+</footer>
+<script>
+  const boardEl = document.getElementById('board');
+  const cells = Array.from(document.querySelectorAll('.cell'));
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restartBtn');
+  let board = Array(9).fill('');
+  let currentPlayer = 'X';
+  const winPatterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function updateStatus(){
+    statusEl.textContent = `الدور: ${currentPlayer === 'X' ? 'X (أحمر)' : 'O (أزرق)'}`;
+  }
+
+  function checkWin(){
+    for(const pattern of winPatterns){
+      const [a,b,c] = pattern;
+      if(board[a] && board[a]===board[b] && board[a]===board[c]){
+        return board[a];
+      }
+    }
+    return board.includes('') ? null : 'draw';
+  }
+
+  function handleCellClick(e){
+    const idx = e.target.dataset.index;
+    if(board[idx] !== '' || checkWin()) return;
+    board[idx] = currentPlayer;
+    e.target.textContent = currentPlayer;
+    e.target.style.color = currentPlayer === 'X' ? '#c0392b' : '#2980b9';
+    const result = checkWin();
+    if(result){
+      if(result==='draw'){
+        statusEl.textContent = 'انتهت اللعبة بالتعادل!';
+      } else {
+        statusEl.textContent = `الفائز: ${result}`;
+      }
+    } else {
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateStatus();
+    }
+  }
+
+  function restart(){
+    board = Array(9).fill('');
+    currentPlayer = 'X';
+    cells.forEach(c=>{c.textContent='';c.style.color='';});
+    updateStatus();
+  }
+
+  // Touch support
+  cells.forEach(cell=>{
+    cell.addEventListener('click', handleCellClick);
+    cell.addEventListener('touchend', function(e){
+      e.preventDefault();
+      handleCellClick(e);
+    });
+  });
+
+  restartBtn.addEventListener('click', restart);
+  updateStatus();
+
+  // Keyboard support (numbers 1-9)
+  document.addEventListener('keydown', function(e){
+    const key = e.key;
+    if(key >= '1' && key <= '9'){
+      const idx = parseInt(key)-1;
+      const cell = cells[idx];
+      handleCellClick({target:cell});
+    }
+  });
+</script>
+</body>
+</html>
