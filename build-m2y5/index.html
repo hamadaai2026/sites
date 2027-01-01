@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>عدّاد النقرات</title>
+  <style>
+    body {
+      font-family: system-ui;
+      text-align: center;
+      padding: 2rem;
+      background-color: #f0f0f0;
+    }
+    h1 {
+      font-size: 2.5rem;
+      color: #333;
+    }
+    #counter {
+      font-size: 4rem;
+      font-weight: bold;
+      margin: 2rem 0;
+      color: #e67e22;
+    }
+    button {
+      padding: 1rem 2rem;
+      font-size: 1.5rem;
+      border: none;
+      border-radius: 5px;
+      background-color: #3498db;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    button:hover {
+      background-color: #2980b9;
+    }
+  </style>
+</head>
+<body>
+  <h1>عدّاد النقرات التفاعلي</h1>
+  <div id="counter">0</div>
+  <button onclick="incrementCounter()">اضغط هنا</button>
+  <script>
+    let count = 0;
+    const counterElement = document.getElementById('counter');
+    function incrementCounter() {
+      count++;
+      counterElement.textContent = count;
+    }
+  </script>
+</body>
+</html>
