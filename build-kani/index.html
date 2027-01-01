@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة حجرة ورقة مقص</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(to left, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .score-box h3 {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .score-box span {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .battle-arena {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            min-height: 120px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 16px;
+            padding: 15px;
+        }
+
+        .fighter {
+            text-align: center;
+            flex: 1;
+        }
+
+        .fighter h4 {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .fighter-emoji {
+            font-size: 3.5rem;
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+
+        .vs {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--warning);
+        }
+
+        .result-message {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background-color: #334155;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 15px 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            color: var(--text);
+        }
+
+        .choice-btn:hover {
+            background-color: #475569;
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        .choice-btn:active {
+            transform: translateY(0);
+        }
+
+        .choice-btn span:first-child {
+            font-size: 2.5rem;
+        }
+
+        .choice-btn span:last-child {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(239, 68, 68, 0.3);
+        }
+
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .animate {
+            animation: bounce 0.3s ease infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>حجرة ورقة مقص</h1>
+        <p>اختبر حظك وذكائك ضد الكمبيوتر!</p>
+    </header>
+
+    <div class="game-container">
+        <!-- لوحة النتيجة -->
+        <div class="scoreboard">
+            <div class="score-box">
+                <h3>أنت</h3>
+                <span id="player-score">0</span>
+            </div>
+            <div class="score-box">
+                <h3>التعادل</h3>
+                <span id="draw-score">0</span>
+            </div>
+            <div class="score-box">
+                <h3>الكمبيوتر</h3>
+                <span id="computer-score">0</span>
+            </div>
+        </div>
+
+        <!-- ساحة المعركة -->
+        <div class="battle-arena">
+            <div class="fighter">
+                <h4>اختيارك</h4>
+                <div id="player-choice-display" class="fighter-emoji">❓</div>
+            </div>
+            <div class="vs">ضد</div>
+            <div class="fighter">
+                <h4>الكمبيوتر</h4>
+                <div id="computer-choice-display" class="fighter-emoji">❓</div>
+            </div>
+        </div>
+
+        <!-- رسالة النتيجة -->
+        <div id="result-message" class="result-message">اختر عنصراً للبدء!</div>
+
+        <!-- أزرار الاختيار -->
+        <div class="choices">
+            <button class="choice-btn" onclick="play('rock')">
+                <span>✊</span>
+                <span>حجرة</span>
+            </button>
+            <button class="choice-btn" onclick="play('paper')">
+                <span>✋</span>
+                <span>ورقة</span>
+            </button>
+            <button class="choice-btn" onclick="play('scissors')">
+                <span>✌️</span>
+                <span>مقص</span>
+            </button>
+        </div>
+
+        <!-- أزرار التحكم -->
+        <div class="controls">
+            <button class="btn btn-danger" onclick="resetGame()">إعادة ضبط النتيجة</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>جميع الحقوق محفوظة &copy; لعبة حجرة ورقة مقص</p>
+    </footer>
+
+    <script>
+        let scores = {
+            player: 0,
+            computer: 0,
+            draw: 0
+        };
+
+        const emojis = {
+            rock: '✊',
+            paper: '✋',
+            scissors: '✌️'
+        };
+
+        const choices = ['rock', 'paper', 'scissors'];
+
+        function play(playerChoice) {
+            const playerDisplay = document.getElementById('player-choice-display');
+            const computerDisplay = document.getElementById('computer-choice-display');
+            const resultMsg = document.getElementById('result-message');
+
+            // تأثير الحركة أثناء الاختيار
+            playerDisplay.textContent = '✊';
+            computerDisplay.textContent = '✊';
+            playerDisplay.classList.add('animate');
+            computerDisplay.classList.add('animate');
+            resultMsg.textContent = 'جاري الاختيار...';
+
+            setTimeout(() => {
+                playerDisplay.classList.remove('animate');
+                computerDisplay.classList.remove('animate');
+
+                const computerChoice = choices[Math.floor(Math.random() * 3)];
+
+                playerDisplay.textContent = emojis[playerChoice];
+                computerDisplay.textContent = emojis[computerChoice];
+
+                if (playerChoice === computerChoice) {
+                    scores.draw++;
+                    resultMsg.textContent = 'تعادل! نفس الاختيار 🤝';
+                    resultMsg.style.color = 'var(--warning)';
+                } else if (
+                    (playerChoice === 'rock' && computerChoice === 'scissors') ||
+                    (playerChoice === 'paper' && computerChoice === 'rock') ||
+                    (playerChoice === 'scissors' && computerChoice === 'paper')
+                ) {
+                    scores.player++;
+                    resultMsg.textContent = 'مبروك! لقد فزت بهذه الجولة 🎉';
+                    resultMsg.style.color = 'var(--accent)';
+                } else {
+                    scores.computer++;
+                    resultMsg.textContent = 'حظ أوفر! الكمبيوتر فاز بالروبوت 🤖';
+                    resultMsg.style.color = 'var(--danger)';
+                }
+
+                updateScoreboard();
+            }, 500);
+        }
+
+        function updateScoreboard() {
+            document.getElementById('player-score').textContent = scores.player;
+            document.getElementById('draw-score').textContent = scores.draw;
+            document.getElementById('computer-score').textContent = scores.computer;
+        }
+
+        function resetGame() {
+            scores = { player: 0, computer: 0, draw: 0 };
+            updateScoreboard();
+            document.getElementById('player-choice-display').textContent = '❓';
+            document.getElementById('computer-choice-display').textContent = '❓';
+            const resultMsg = document.getElementById('result-message');
+            resultMsg.textContent = 'اختر عنصراً للبدء!';
+            resultMsg.style.color = 'var(--text)';
+        }
+
+        // دعم التحكم بالكيبورد
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '1' || e.key.toLowerCase() === 'r') {
+                play('rock');
+            } else if (e.key === '2' || e.key.toLowerCase() === 'p') {
+                play('paper');
+            } else if (e.key === '3' || e.key.toLowerCase() === 's') {
+                play('scissors');
+            }
+        });
+    </script>
+</body>
+</html>
