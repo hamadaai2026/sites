@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الثعبان</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 400px;
+            width: 100%;
+            padding: 16px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 16px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            background: #1e293b;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .score-box, .high-score-box {
+            display: flex;
+            gap: 8px;
+        }
+        .score-val, .high-score-val {
+            color: #38bdf8;
+        }
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: #1e293b;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            border: 4px solid #334155;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            transition: opacity 0.3s ease;
+        }
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        h1 {
+            font-size: 2rem;
+            color: #f8fafc;
+        }
+        p {
+            color: #94a3b8;
+            font-size: 1rem;
+        }
+        .btn {
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 12px 32px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn:hover {
+            background: #7dd3fc;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 260px;
+        }
+        .ctrl-btn {
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            padding: 20px 0;
+            font-size: 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            transition: background 0.2s;
+        }
+        .ctrl-btn:active {
+            background: #475569;
+        }
+        .ctrl-up {
+            grid-column: 2;
+        }
+        .ctrl-left {
+            grid-column: 1;
+        }
+        .ctrl-down {
+            grid-column: 2;
+        }
+        .ctrl-right {
+            grid-column: 3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="score-box">
+                <span>النقاط:</span>
+                <span class="score-val" id="score">0</span>
+            </div>
+            <div class="high-score-box">
+                <span>الأعلى:</span>
+                <span class="high-score-val" id="highScore">0</span>
+            </div>
+        </header>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div id="overlay" class="overlay">
+                <h1 id="overlayTitle">لعبة الثعبان</h1>
+                <p id="overlayDesc">استخدم الأسهم أو أزرار اللمس للتحكم</p>
+                <button class="btn" id="startBtn">ابدأ اللعب</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="ctrl-btn ctrl-up" id="btnUp">⬆️</button>
+            <button class="ctrl-btn ctrl-left" id="btnLeft">⬅️</button>
+            <button class="ctrl-btn ctrl-down" id="btnDown">⬇️</button>
+            <button class="ctrl-btn ctrl-right" id="btnRight">➡️</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let snake = [];
+        let food = { x: 0, y: 0 };
+        let dx = 0;
+        let dy = 0;
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameInterval = null;
+        let gameRunning = false;
+        let changingDirection = false;
+
+        highScoreEl.textContent = highScore;
+
+        function resetGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            score = 0;
+            scoreEl.textContent = score;
+            spawnFood();
+        }
+
+        function spawnFood() {
+            food.x = Math.floor(Math.random() * tileCount);
+            food.y = Math.floor(Math.random() * tileCount);
+            // تأكد ألا تظهر التفاحة فوق الثعبان
+            snake.forEach(part => {
+                if (part.x === food.x && part.y === food.y) {
+                    spawnFood();
+                }
+            });
+        }
+
+        function main() {
+            if (hasGameEnded()) {
+                endGame();
+                return;
+            }
+            changingDirection = false;
+            clearCanvas();
+            drawFood();
+            moveSnake();
+            drawSnake();
+        }
+
+        function clearCanvas() {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawSnake() {
+            snake.forEach((part, index) => {
+                ctx.fillStyle = index === 0 ? '#38bdf8' : '#0ea5e9';
+                ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+            });
+        }
+
+        function moveSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head);
+
+            const hasEatenFood = snake[0].x === food.x && snake[0].y === food.y;
+            if (hasEatenFood) {
+                score += 10;
+                scoreEl.textContent = score;
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreEl.textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                spawnFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        function drawFood() {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+        }
+
+        function hasGameEnded() {
+            const head = snake[0];
+            const hitLeftWall = head.x < 0;
+            const hitRightWall = head.x >= tileCount;
+            const hitToptWall = head.y < 0;
+            const hitBottomWall = head.y >= tileCount;
+
+            if (hitLeftWall || hitRightWall || hitToptWall || hitBottomWall) {
+                return true;
+            }
+
+            for (let i = 1; i < snake.length; i++) {
+                if (snake[i].x === head.x && snake[i].y === head.y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function changeDirection(event) {
+            if (changingDirection) return;
+
+            const keyPressed = event.keyCode;
+            const goingUp = dy === -1;
+            const goingDown = dy === 1;
+            const goingRight = dx === 1;
+            const goingLeft = dx === -1;
+
+            if ((keyPressed === 37 || keyPressed === 65) && !goingRight) { // اليسار / A
+                dx = -1;
+                dy = 0;
+                changingDirection = true;
+            }
+            if ((keyPressed === 38 || keyPressed === 87) && !goingDown) { // الأعلى / W
+                dx = 0;
+                dy = -1;
+                changingDirection = true;
+            }
+            if ((keyPressed === 39 || keyPressed === 68) && !goingLeft) { // اليمين / D
+                dx = 1;
+                dy = 0;
+                changingDirection = true;
+            }
+            if ((keyPressed === 40 || keyPressed === 83) && !goingUp) { // الأسفل / S
+                dx = 0;
+                dy = 1;
+                changingDirection = true;
+            }
+        }
+
+        function setDir(newDx, newDy) {
+            if (changingDirection) return;
+            const goingUp = dy === -1;
+            const goingDown = dy === 1;
+            const goingRight = dx === 1;
+            const goingLeft = dx === -1;
+
+            if (newDx === -1 && !goingRight) { dx = -1; dy = 0; changingDirection = true; }
+            if (newDx === 1 && !goingLeft) { dx = 1; dy = 0; changingDirection = true; }
+            if (newDy === -1 && !goingDown) { dx = 0; dy = -1; changingDirection = true; }
+            if (newDy === 1 && !goingUp) { dx = 0; dy = 1; changingDirection = true; }
+        }
+
+        function startGame() {
+            resetGame();
+            overlay.classList.add('hidden');
+            gameRunning = true;
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(main, 100);
+        }
+
+        function endGame() {
+            clearInterval(gameInterval);
+            gameRunning = false;
+            overlayTitle.textContent = 'انتهت اللعبة!';
+            overlayDesc.textContent = `نقاطك النهائية: ${score}`;
+            startBtn.textContent = 'العب مرة أخرى';
+            overlay.classList.remove('hidden');
+        }
+
+        document.addEventListener('keydown', changeDirection);
+
+        document.getElementById('btnUp').addEventListener('click', () => setDir(0, -1));
+        document.getElementById('btnDown').addEventListener('click', () => setDir(0, 1));
+        document.getElementById('btnLeft').addEventListener('click', () => setDir(-1, 0));
+        document.getElementById('btnRight').addEventListener('click', () => setDir(1, 0));
+
+        startBtn.addEventListener('click', startGame);
+
+        // رسم أولي للخلفية
+        clearCanvas();
+    </script>
+</body>
+</html>
